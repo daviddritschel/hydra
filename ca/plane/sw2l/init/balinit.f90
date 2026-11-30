@@ -110,8 +110,8 @@ do while (enorm .gt. tole)
   call spctop(ng,ng,wkc,z2,xfactors,yfactors,xtrig,ytrig)
   ! See init_spectral for definitions of ho11 ... ho22.
 
-  ! Compute rms error in height fields (mubar = layer mass ratio):
-  wkc=csq1*(z1-h1)**2+mubar*csq2*(z2-h2)**2
+  ! Compute rms error in height fields (mrat = layer mass ratio):
+  wkc=csq1*(z1-h1)**2+mrat*csq2*(z2-h2)**2
   dhrms=sum(wkc)
 
   ! Re-assign fields:
@@ -162,16 +162,16 @@ do while (enorm .gt. tole)
   call spctop(ng,ng,wkd,wkq,xfactors,yfactors,xtrig,ytrig)
 
   ! Compute and add mean flow (uio,vio):
-  uio=cio*sum(h1*wkf+mubar*h2*wkp)
-  vio=cio*sum(h1*wkg+mubar*h2*wkq)
-  ! cio=1/(ng^2*(1+mubar)); mubar = (rho_2*H_2)/(rho_1*H_1)
+  uio=cio*sum(h1*wkf+mrat*h2*wkp)
+  vio=cio*sum(h1*wkg+mrat*h2*wkq)
+  ! cio=1/(ng^2*(1+mrat)); mrat = (rho_2*H_2)/(rho_1*H_1)
   wkf=wkf+uio
   wkp=wkp+uio
   wkg=wkg+vio
   wkq=wkq+vio
 
-  ! Compute rms error in uu & vv (mubar = layer mass ratio):
-  wkc=(u1-wkf)**2+(v1-wkg)**2+mubar*((u2-wkp)**2+(v2-wkq)**2)
+  ! Compute rms error in uu & vv (mrat = layer mass ratio):
+  wkc=(u1-wkf)**2+(v1-wkg)**2+mrat*((u2-wkp)**2+(v2-wkq)**2)
   durms=sum(wkc)
 
   ! Re-assign velocity components:
@@ -181,7 +181,7 @@ do while (enorm .gt. tole)
   v2=wkq
 
   ! Compute overall error:
-  wkc=u1**2+v1**2+csq1*h1**2+mubar*(u2**2+v2**2+csq2*h2**2)
+  wkc=u1**2+v1**2+csq1*h1**2+mrat*(u2**2+v2**2+csq2*h2**2)
   enorm=sqrt((durms+dhrms)/sum(wkc))
 enddo
 ! Passing this, we have converged.
@@ -304,8 +304,8 @@ do while (enorm .gt. tole)
   call spctop(ng,ng,wkc,h2,xfactors,yfactors,xtrig,ytrig)
   ! See init_spectral for definitions of ho11 ... ho22.
 
-  ! Compute rms error in height fields (mubar = layer mass ratio):
-  wkc=csq1*(h1-h1pre)**2+mubar*csq2*(h2-h2pre)**2
+  ! Compute rms error in height fields (mrat = layer mass ratio):
+  wkc=csq1*(h1-h1pre)**2+mrat*csq2*(h2-h2pre)**2
   dhrms=sum(wkc)
 
   !-------------------------------------------------------
@@ -365,20 +365,20 @@ do while (enorm .gt. tole)
   call spctop(ng,ng,wkd,v2,xfactors,yfactors,xtrig,ytrig)
 
   ! Compute and add mean flow (uio,vio):
-  uio=cio*sum(h1*u1+mubar*h2*u2)
-  vio=cio*sum(h1*v1+mubar*h2*v2)
-  ! cio=1/(ng^2*(1+mubar)); mubar = (rho_2*H_2)/(rho_1*H_1)
+  uio=cio*sum(h1*u1+mrat*h2*u2)
+  vio=cio*sum(h1*v1+mrat*h2*v2)
+  ! cio=1/(ng^2*(1+mrat)); mrat = (rho_2*H_2)/(rho_1*H_1)
   u1=u1+uio
   u2=u2+uio
   v1=v1+vio
   v2=v2+vio
 
-  ! Compute rms error in uj & vj (mubar = layer mass ratio):
-  wkc=(u1-u1pre)**2+(v1-v1pre)**2+mubar*((u2-u2pre)**2+(v2-v2pre)**2)
+  ! Compute rms error in uj & vj (mrat = layer mass ratio):
+  wkc=(u1-u1pre)**2+(v1-v1pre)**2+mrat*((u2-u2pre)**2+(v2-v2pre)**2)
   durms=sum(wkc)
 
    !Compute overall error:
-  wkc=u1pre**2+v1pre**2+csq1*h1pre**2+mubar*(u2pre**2+v2pre**2+csq2*h2pre**2)
+  wkc=u1pre**2+v1pre**2+csq1*h1pre**2+mrat*(u2pre**2+v2pre**2+csq2*h2pre**2)
   enorm=sqrt((durms+dhrms)/(sum(wkc)+1.d-20))
 
   write(*,*) ' Relative energy error = ',enorm

@@ -95,8 +95,8 @@ do
   call spctop(ng,ng,wkb,u2,xfactors,yfactors,xtrig,ytrig)
   call spctop(ng,ng,wkd,v2,xfactors,yfactors,xtrig,ytrig)
 
-  uio=cio*sum(h1*u1+mubar*h2*u2)
-  vio=cio*sum(h1*v1+mubar*h2*v2)
+  uio=cio*sum(h1*u1+mrat*h2*u2)
+  vio=cio*sum(h1*v1+mrat*h2*v2)
   u1=u1+uio
   u2=u2+uio
   v1=v1+vio

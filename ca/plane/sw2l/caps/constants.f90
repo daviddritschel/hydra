@@ -59,9 +59,8 @@ double precision,parameter:: csq1=gravity*hbar1,csq2=gravity*hbar2
 double precision,parameter:: dape=hbar1**2+alpha*hbar2*(two*hbar1+hbar2)
 double precision,parameter:: ekmf=f12*garea,epmf=gravity*ekmf
 
-! !Mean layer depth & mass ratio, and related constants:
-double precision,parameter:: hrat=hbar2/hbar1,mubar=alpha*hrat
-double precision,parameter:: mrat1=one/(one+mubar),mrat2=mubar*mrat1
-double precision,parameter:: cio=mrat1*dsumi
+! !Mean layer depth & mass ratio and related constants:
+double precision,parameter:: hrat=hbar2/hbar1,mrat=alpha*hrat
+double precision,parameter:: mfac=one/(one+mrat),cio=mfac*dsumi
 
 end module constants

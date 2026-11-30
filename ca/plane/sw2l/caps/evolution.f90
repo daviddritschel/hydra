@@ -543,8 +543,8 @@ double precision:: uio,vio
 ! Compute diagnostics:
 umax=sqrt(max(maxval(u1**2+v1**2),maxval(u2**2+v2**2)))
 zmax=max(maxval(abs(z1)),maxval(abs(z2)))
-zrms=sqrt(cio*sum(z1**2+mubar*z2**2))
-! above, mubar = (rho_2*H_2)/(rho_1*H_1) and cio = 1/(ng^2*(1+mubar))
+zrms=sqrt(cio*sum(z1**2+mrat*z2**2))
+! above, mrat = (rho_2*H_2)/(rho_1*H_1) and cio = 1/(ng^2*(1+mrat))
 
 ! Increment the integral of |zeta|_max:
 twist=twist+dt*zmax
@@ -553,8 +553,8 @@ twist=twist+dt*zmax
 write(17,'(1x,f12.5,4(1x,f12.6))') t,f12*zrms**2,zrms,zmax,umax
 
 ! Compute and write mean flow:
-uio=cio*sum(h1*u1+mubar*h2*u2)
-vio=cio*sum(h1*v1+mubar*h2*v2)
+uio=cio*sum(h1*u1+mrat*h2*u2)
+vio=cio*sum(h1*v1+mrat*h2*v2)
 write(16,'(1x,f12.5,2(1x,f14.10))') t,uio,vio
 
 return
@@ -607,20 +607,17 @@ write(*,'(a,f9.2,a,f13.6)') ' t = ',t,'  E_tot = ',etot
 !-------------------------------------------------------------------
 ! Compute 1d vorticity, divergence, acceleration divergence and
 ! height spectra for each vertical mode. Layer quantities F_j are
-! projected onto the barotropic mode using F_1*mrat1 + F_2*mrat2
-! and onto the baroclinic mode using F_2 - F_1 where
-! mrat1 = m_1/(m_1+m_2) and mrat2 = m_2/(m_1+m_2),
-! with m_j the mean mass of layer j.
+! projected onto the barotropic and barotropic modes (1 & 2):
 
 ! Relative vorticity:
 wkp=z1
 call ptospc(ng,ng,wkp,wka,xfactors,yfactors,xtrig,ytrig)
 wkp=z2
 call ptospc(ng,ng,wkp,wkb,xfactors,yfactors,xtrig,ytrig)
-wkp=wka*mrat1+wkb*mrat2    !Barotropic
+wkp=wka*vm11+wkb*vm12      !Barotropic (mode 1)
 call spec1d(wkp,spec1)
 spec1=log10(spmf*spec1+1.d-32)
-wkp=wkb-wka                !Baroclinic
+wkp=wka*vm21+wkb*vm22      !Baroclinic (mode 2)
 call spec1d(wkp,spec2)
 spec2=log10(spmf*spec2+1.d-32)
 write(51,'(f9.2,1x,i5)') t,kmaxred
@@ -629,10 +626,10 @@ do k=1,kmaxred
 enddo
 
 ! Divergence:
-wkp=ds1*mrat1+ds2*mrat2    !Barotropic
+wkp=ds1*vm11+ds2*vm12      !Barotropic (mode 1)
 call spec1d(wkp,spec1)
 spec1=log10(spmf*spec1+1.d-32)
-wkp=ds2-ds1                !Baroclinic
+wkp=ds1*vm21+ds2*vm22      !Baroclinic (mode 2)
 call spec1d(wkp,spec2)
 spec2=log10(spmf*spec2+1.d-32)
 write(52,'(f9.2,1x,i5)') t,kmaxred
@@ -641,10 +638,10 @@ do k=1,kmaxred
 enddo
 
 ! Acceleration divergence:
-wkp=gs1*mrat1+gs2*mrat2    !Barotropic
+wkp=gs1*vm11+gs2*vm12      !Barotropic (mode 1)
 call spec1d(wkp,spec1)
 spec1=log10(spmf*spec1+1.d-32)
-wkp=gs2-gs1                !Baroclinic
+wkp=gs1*vm21+gs2*vm22      !Baroclinic (mode 2)
 call spec1d(wkp,spec2)
 spec2=log10(spmf*spec2+1.d-32)
 write(53,'(f9.2,1x,i5)') t,kmaxred
@@ -657,10 +654,10 @@ wkp=h1
 call ptospc(ng,ng,wkp,wka,xfactors,yfactors,xtrig,ytrig)
 wkp=h2
 call ptospc(ng,ng,wkp,wkb,xfactors,yfactors,xtrig,ytrig)
-wkp=wka*mrat1+wkb*mrat2    !Barotropic
+wkp=wka*vm11+wkb*vm12      !Barotropic (mode 1)
 call spec1d(wkp,spec1)
 spec1=log10(spmf*spec1+1.d-32)
-wkp=wkb-wka                !Baroclinic
+wkp=wka*vm21+wkb*vm22      !Baroclinic (mode 2)
 call spec1d(wkp,spec2)
 spec2=log10(spmf*spec2+1.d-32)
 write(54,'(f9.2,1x,i5)') t,kmaxred

@@ -13,6 +13,11 @@ implicit none
  !Maximum x & y wavenumbers:
 integer,parameter:: nw=ng/2
 
+ !Mode -> layer coefficients needed to project PV:
+double precision,parameter:: vmdet=vm11*vm22-vm12*vm21
+double precision,parameter:: vt11= vm22/vmdet, vt12=-vm12/vmdet
+double precision,parameter:: vt21=-vm21/vmdet, vt22= vm11/vmdet
+
 double precision:: qs(ng,ng),qa(ng,ng)
 double precision:: qeddy,fac,s,phix,phiy
 double precision:: p,p1,p2,rk0,amp,cx,sx,cy,sy
@@ -132,11 +137,9 @@ qa=fac*qa
 ! Write PV anomaly in each layer:
 open(11,file='qq_init.r8',form='unformatted', &
       access='direct',status='replace',recl=2*nbytes)
-write(11,rec=1) zero,-mrat2*qa
-write(11,rec=2) zero, mrat1*qa
+write(11,rec=1) zero,vt12*qa
+write(11,rec=2) zero,vt22*qa
 close(11)
-! Here, mrat1 = m_1/(m_1+m_2) and mrat2 = m_2/(m_1+m_2) where
-! m_j is the mass of layer j --- see constants.f90.
 
 ! Write zero fields of divergence and acceleration divergence:
 qa=zero
