@@ -247,7 +247,7 @@ implicit none
 
  !Local parameters and variables:
 
-double precision,parameter:: tole=1.d-10
+double precision,parameter:: tole=1.d-14
  !tole: relative energy norm error in successive iterates when finding
  !      dj, gj, hj, uj & vj from qj(for j = 1 & 2). The energy norm is
  !      <du1^2+dv1^2+c_1^2*dh1^2> + (rho_2/rho_1)*(H_2/H_1)*
@@ -255,19 +255,22 @@ double precision,parameter:: tole=1.d-10
  !      where <:> means a horizontal domain average and (duj,dvj,dhj)
  !      is the difference from the previous guess.
 
+double precision,parameter:: wgt=0.5d0, wgtc=1.d0-wgt
+ !wgt: relaxation parameter used to speed convergence (wgt near 1 fails)
+
  !Divergent part of the velocity field:
 double precision:: ud1(ng,nt),ud2(ng,nt)
 double precision:: vd1(ng,nt),vd2(ng,nt)
 
+ !Mode values of the height anomaly:
+double precision:: hm1(ng,nt),hm2(ng,nt)
+
  !Previous guesses needed to compute the energy norm:
-double precision:: h1pre(ng,nt),h2pre(ng,nt)
-double precision:: u1pre(ng,nt),u2pre(ng,nt)
-double precision:: v1pre(ng,nt),v2pre(ng,nt)
+double precision:: h1o(ng,nt),h2o(ng,nt)
+double precision:: u1o(ng,nt),u2o(ng,nt)
+double precision:: v1o(ng,nt),v2o(ng,nt)
 
- !Used to store sources for the height inversion:
-double precision:: sh1(ng,nt),sh2(ng,nt)
-
- !Spectral nonlinear delta dn gamma tendencies
+ !Spectral nonlinear delta & gamma tendencies
 double precision:: sds1(ng,nt),sds2(ng,nt)
 double precision:: sgs1(ng,nt),sgs2(ng,nt)
 
@@ -277,6 +280,7 @@ double precision:: wka(ng,nt),wkb(ng,nt),wkc(ng,nt),wkd(ng,nt)
  !Other quantities:
 double precision:: enorm
 integer:: i,m
+logical:: first
 
  !----------------------------------------------------------------------
  !Start with zero divergence and acceleration divergence:
@@ -285,7 +289,7 @@ ds2=zero
 gs1=zero
 gs2=zero
 
- !Initialise previous guesses for hj, uj & vj:
+ !Initialise guesses for hj, uj & vj:
 h1=zero
 h2=zero
 u1=zero
@@ -293,60 +297,80 @@ u2=zero
 v1=zero
 v2=zero
 
-h1pre=zero
-h2pre=zero
-u1pre=zero
-u2pre=zero
-v1pre=zero
-v2pre=zero
+ !Start with zeta = q - f in both layers since h = 0 initially:
+do i=1,nt
+  z1(:,i)=q1(:,i)-cof
+  z2(:,i)=q2(:,i)-cof
+enddo
+
+ !Remove global average:
+z1=z1-average(z1)
+z2=z2-average(z2)
+
+ !Convert to semi-spectral space for use in the loop below
+call forfft(ng,nt,z1,trig,factors)
+call forfft(ng,nt,z2,trig,factors)
+ !Note, z1 & z2 will be redefined during the iteration.
 
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
  !Iteratively solve for hj, uj & vj (initial guess for dj = gj = 0):
 
  !Energy norm error (must be > tole to start):
 enorm=one
+first=.true.
 do while (enorm .gt. tole)
-   !Correct average PV by enforcing zero average vorticity:
-  wkc=one+h1
-  wka=q1*wkc
-  q1=q1-average(wka)
-   !Recall q1 = (z1 + cof)/(1 + h1)
+   !Save previous fields to be able to compute error below:
+  h1o=h1
+  h2o=h2
+  u1o=u1
+  u2o=u2
+  v1o=v1
+  v2o=v2
 
-  wkd=one+h2
-  wkb=q2*wkd
-  q2=q2-average(wkb)
-   !Recall q2 = (z2 + cof)/(1 + h2)
+   !-------------------------------------------------------------------
+   !Solve for h1 & h2 in mode space, where the equations are decoupled.
 
-   !---------------------------------------------------------------
-   !Define initial "sources" sh1 & sh2 needed to invert h1 & h2:
-  do i=1,nt
-    sh1(:,i)=bet*u1(:,i)-cof*(q1(:,i)-cof)*wkc(:,i)
-    sh2(:,i)=bet*u2(:,i)-cof*(q2(:,i)-cof)*wkd(:,i)
+  if (first) then
+     !On the first iteration, h1 = h2 = 0 so there is nothing to do here:
+    first=.false.
+  else
+     !All subsequent iterations. Now h1 & h2 are non-zero.   
+     !Convert layer fields h1 & h2 to semi-spectral space:
+    call forfft(ng,nt,h1,trig,factors)
+    call forfft(ng,nt,h2,trig,factors)
+  endif
+
+   !Form source terms S_1 & S_2 to solve the system of equations
+   !   f^2*h_1 - Lap(c_1^2*h_1+(rho_2/rho_1)*c_2^2*h_2) = S_1
+   !   f^2*h_2 - Lap(c_1^2*h_1+c_2^2*h_2)               = S_2
+
+   !Compute S_1 & S_2 from the definitions of gamma_1 & gamma_2
+   !and store in h1 & h2 temporarily (note, here gs1 = gs2 = 0):
+  do m=1,nt
+    h1(:,m)=bet*u1(:,m)-cof*(z1(:,m)-cof*h1(:,m))
+    h2(:,m)=bet*u2(:,m)-cof*(z2(:,m)-cof*h2(:,m))
   enddo
-   !These use the fact that dsj = gsj = 0 in this first iterative loop.
-   !Convert sources to semi-spectral space and de-alias:
-  call dealias(sh1)
-  call dealias(sh2)
 
-   !Solve for h1 & h2 in mode space, where the equations are decoupled:
-  wka=sh1*vm11+sh2*vm12
-  call helm1(wka,sh1,wkb)
+   !Mode 1:
+  wka=h1*vm11+h2*vm12
+  call helm1(wka,hm1,wkb)
    !Solves f^2*h_1 - \tilde{c}_1^2*Lap(h_1) = wka, where h_1 is h for mode 1
-   !The solution is stored in sh1.
-
-  wka=sh1*vm21+sh2*vm22
-  call helm2(wka,sh2,wkb)
+   !The solution is stored in hm1.
+  
+   !Mode 2:
+  wka=h1*vm21+h2*vm22
+  call helm2(wka,hm2,wkb)
    !Solves f^2*h_2 - \tilde{c}_2^2*Lap(h_2) = wka, where h_2 is h for mode 2
-   !The solution is stored in sh2.
+   !The solution is stored in hm2.
 
    !Return h1 & h2 to layers as semi-spectral arrays, then physical ones:
-  h1=sh1*vt11+sh2*vt12
+  h1=hm1*vt11+hm2*vt12
   call revfft(ng,nt,h1,trig,factors) 
-  h2=sh1*vt21+sh2*vt22
+  h2=hm1*vt21+hm2*vt22
   call revfft(ng,nt,h2,trig,factors) 
 
    !---------------------------------------------------------------
-   !Correct average PV by enforcing zero average vorticity:
+   !With new guesses for h1 & g2, correct average PV:
   wkc=one+h1
   wka=q1*wkc
   q1=q1-average(wka)
@@ -361,16 +385,15 @@ do while (enorm .gt. tole)
     z2(:,i)=q2(:,i)*wkd(:,i)-cof
   enddo
 
-   !Compute non-divergent velocity field (as here ds = 0):
+   !Compute non-divergent velocity field (as here ds1 = ds2 = 0):
 
    !==>  Layer 1  <==!
-  
-   !Convert the relative vorticity to semi-spectral space as wkd and de-alias:
-  wkd=z1
-  call dealias(wkd)
 
-   !Invert Laplace's operator on relative vorticity (wkd):
-  call laplinv(wkd,wka,wkb)
+   !Convert the relative vorticity to semi-spectral space and de-alias:
+  call dealias(z1)
+
+   !Invert Laplace's operator on relative vorticity (z1):
+  call laplinv(z1,wka,wkb)
    !Here the streamfunction is wka while d(wka)/dlat = wkb.
 
    !Compute d(wka)/dlon = wkc:
@@ -387,13 +410,12 @@ do while (enorm .gt. tole)
   call revfft(ng,nt,v1,trig,factors)
 
    !==>  Layer 2  <==!
-  
-   !Convert the relative vorticity to semi-spectral space as wkd and de-alias:
-  wkd=z2
-  call dealias(wkd)
 
-   !Invert Laplace's operator on relative vorticity (wkd):
-  call laplinv(wkd,wka,wkb)
+   !Convert the relative vorticity to semi-spectral space and de-alias:
+  call dealias(z2)
+
+   !Invert Laplace's operator on relative vorticity (z2):
+  call laplinv(z2,wka,wkb)
    !Here the streamfunction is wka while d(wka)/dlat = wkb.
 
    !Compute d(wka)/dlon = wkc:
@@ -410,19 +432,22 @@ do while (enorm .gt. tole)
   call revfft(ng,nt,v2,trig,factors)
 
    !Compute relative error (measured by the energy norm):
-  wka=         (u1-u1pre)**2+(v1-v1pre)**2+csq1*(h1-h1pre)**2 &
-       +mubar*((u2-u2pre)**2+(v2-v2pre)**2+csq2*(h2-h2pre)**2)
+  wka=         (u1-u1o)**2+(v1-v1o)**2+csq1*(h1-h1o)**2 &
+       +mubar*((u2-u2o)**2+(v2-v2o)**2+csq2*(h2-h2o)**2)
   wkb=u1**2+v1**2+csq1*h1**2+mubar*(u2**2+v2**2+csq2*h2**2)
-  enorm=average(wka)/(average(wkb)+small)
+  enorm=sqrt(average(wka)/(average(wkb)+small))
    !Small = 1.d-12 is added to avoid dividing by zero for a rest state
 
-   !Store current guess to recompute error in the next iteration:
-  h1pre=h1
-  h2pre=h2
-  u1pre=u1
-  u2pre=u2
-  v1pre=v1
-  v2pre=v2
+   !Employ relaxation to improve convergence:
+  h1=wgt*h1+wgtc*h1o
+  h2=wgt*h2+wgtc*h2o
+
+  u1=wgt*u1+wgtc*u1o
+  u2=wgt*u2+wgtc*u2o
+
+  v1=wgt*v1+wgtc*v1o
+  v2=wgt*v2+wgtc*v2o
+
 enddo
 !<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
  !Passing this, we have converged.
@@ -435,6 +460,17 @@ enddo
 enorm=one
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 do while (enorm .gt. tole)
+   !Save previous fields to be able to compute error below:
+  h1o=h1
+  h2o=h2
+  u1o=u1
+  u2o=u2
+  v1o=v1
+  v2o=v2
+
+   !Return vorticity to physical space for use in next call:
+  call revfft(ng,nt,z1,trig,factors)
+  call revfft(ng,nt,z2,trig,factors)
 
    !Compute nonlinear source terms for delta and gamma:
   call source(sds1,sds2,sgs1,sgs2)
@@ -481,96 +517,93 @@ do while (enorm .gt. tole)
   enddo
    !clati = 1/r, where r = cos(lat)
 
-   !--------------------------------------------------------
-   !Compute non-divergent velocity field and add to (ud,vd):
-
-   !First correct average PV by enforcing zero average vorticity:
-  wkc=one+h1
-  wka=q1*wkc
+   !-------------------------------------------------------
+   !Correct average PV by enforcing zero average vorticity:
+  wka=q1*(one+h1)
   q1=q1-average(wka)
 
-  wkd=one+h2
-  wka=q2*wkd
+  wka=q2*(one+h2)
   q2=q2-average(wka)
 
    !Compute relative vorticity (now guaranteed to have zero average):
   do i=1,nt
-    z1(:,i)=q1(:,i)*wkc(:,i)-cof
-    z2(:,i)=q2(:,i)*wkd(:,i)-cof
+    z1(:,i)=q1(:,i)*(one+h1(:,i))-cof
+    z2(:,i)=q2(:,i)*(one+h2(:,i))-cof
   enddo
 
-   !==>  Layer 1  <==!
+   !-------------------------------------------------------------
+   !Complete calculation of zonal and meridional velocity, u & v,
+   !and set up rhs for inversion of dimensionless height anomaly:
+
+   !::::::::::::::::::::::::::::::::::::::::::::::::::::::
+   !Layer 1:
   
-   !Convert the relative vorticity to semi-spectral space as wkd and de-alias:
-  wkd=z1
-  call dealias(wkd)
-   !Preserve wkd until it is used to define sh1 below
+   !Convert the relative vorticity to semi-spectral space and de-alias:
+  call dealias(z1)
 
    !Invert Laplace's operator on relative vorticity:
-  call laplinv(wkd,wka,wkb)
+  call laplinv(z1,wka,wkb)
    !Here the streamfunction is wka while d(wka)/dlat = wkb.
 
    !Compute d(wka)/dlon = wkc:
   call deriv(ng,nt,rk,wka,wkc)
 
-   !Define h1 in spectral space as sh1 for use in the loop below:
-  sh1=h1
-  call forfft(ng,nt,sh1,trig,factors)
+   !Convert h1 to semi-spectral space:
+  call forfft(ng,nt,h1,trig,factors)
 
   do m=1,nt
     u1(:,m)=ud1(:,m)-wkb(:,m)
     v1(:,m)=vd1(:,m)+clati*wkc(:,m)
-    sh1(:,m)=gs1(:,m)+bet*u1(:,m)-cof*(wkd(:,m)-cof*sh1(:,m))
+    h1(:,m)=gs1(:,m)+bet*u1(:,m)-cof*(z1(:,m)-cof*h1(:,m))
   enddo
    !All the terms in this loop are semi-spectral. Note, we will solve
-   !f^2*h_1 - Lap(c_1^2*h_1+(rho_2/rho_1)*c_2^2*h_2) = sh1, which follows
+   !f^2*h_1 - Lap(c_1^2*h_1+(rho_2/rho_1)*c_2^2*h_2) = h1, which follows
    !from the definition of gamma_1.
 
-   !==>  Layer 2  <==!
+   !::::::::::::::::::::::::::::::::::::::::::::::::::::::
+   !Layer 2:
   
-   !Convert the relative vorticity to semi-spectral space as wkd and de-alias:
-  wkd=z2
-  call dealias(wkd)
-   !Preserve wkd until it is used to define sh2 below
+   !Convert the relative vorticity to semi-spectral space and de-alias:
+  call dealias(z2)
   
    !Invert Laplace's operator on relative vorticity:
-  call laplinv(wkd,wka,wkb)
+  call laplinv(z2,wka,wkb)
    !Here the streamfunction is wka while d(wka)/dlat = wkb.
 
    !Compute d(wka)/dlon = wkc:
   call deriv(ng,nt,rk,wka,wkc)
 
-   !Define h2 in spectral space as sh2 for use in the loop below:
-  sh2=h2
-  call forfft(ng,nt,sh2,trig,factors)
+   !Convert h2 to semi-spectral space:
+  call forfft(ng,nt,h2,trig,factors)
 
   do m=1,nt
     u2(:,m)=ud2(:,m)-wkb(:,m)
     v2(:,m)=vd2(:,m)+clati*wkc(:,m)
-    sh2(:,m)=gs2(:,m)+bet*u2(:,m)-cof*(wkd(:,m)-cof*sh2(:,m))
+    h2(:,m)=gs2(:,m)+bet*u2(:,m)-cof*(z2(:,m)-cof*h2(:,m))
   enddo
    !All the terms in this loop are semi-spectral. Note, we will solve
-   !f^2*h_2 - Lap(c_1^2*h_1+c_2^2*h_2) = sh2, which follows from
+   !f^2*h_2 - Lap(c_1^2*h_1+c_2^2*h_2) = h2, which follows from
    !the definition of gamma_2.
 
    !-------------------------------------------------------------------
-   !Solve for h1 & h2 in mode space, where the equations are decoupled:
-  wka=sh1*vm11+sh2*vm12
-  call helm1(wka,sh1,wkb)
-   !Solves f^2*h_1 - \tilde{c}_1^2*Lap(h_1) = wka, where h_1 is h for mode 1
-   !The solution is stored in sh1.
-   !ctsq1 = \tilde{c}_1^2 in parameters.f90
+   !Solve for h1 & h2 in mode space, where the equations are decoupled.
 
-  wka=sh1*vm21+sh2*vm22
-  call helm2(wka,sh2,wkb)
+   !Mode 1:
+  wka=h1*vm11+h2*vm12
+  call helm1(wka,hm1,wkb)
+   !Solves f^2*h_1 - \tilde{c}_1^2*Lap(h_1) = wka, where h_1 is h for mode 1
+   !The solution is stored in hm1.
+  
+   !Mode 2:
+  wka=h1*vm21+h2*vm22
+  call helm2(wka,hm2,wkb)
    !Solves f^2*h_2 - \tilde{c}_2^2*Lap(h_2) = wka, where h_2 is h for mode 2
-   !The solution is stored in sh2.
-   !ctsq2 = \tilde{c}_2^2 in parameters.f90
+   !The solution is stored in hm2.
 
    !Return h1 & h2 to layers as semi-spectral arrays, then physical ones:
-  h1=sh1*vt11+sh2*vt12
+  h1=hm1*vt11+hm2*vt12
   call revfft(ng,nt,h1,trig,factors) 
-  h2=sh1*vt21+sh2*vt22
+  h2=hm1*vt21+hm2*vt22
   call revfft(ng,nt,h2,trig,factors) 
 
    !Return semi-spectral velocity field to physical space:
@@ -580,26 +613,31 @@ do while (enorm .gt. tole)
   call revfft(ng,nt,v1,trig,factors)
   call revfft(ng,nt,v2,trig,factors)
 
-   !-----------------------------------------------------
    !Compute relative error (measured by the energy norm):
-  wka=         (u1-u1pre)**2+(v1-v1pre)**2+csq1*(h1-h1pre)**2 &
-       +mubar*((u2-u2pre)**2+(v2-v2pre)**2+csq2*(h2-h2pre)**2)
+  wka=(u1-u1o)**2+(v1-v1o)**2+csq1*(h1-h1o)**2 &
+       +mubar*((u2-u2o)**2+(v2-v2o)**2+csq2*(h2-h2o)**2)
   wkb=u1**2+v1**2+csq1*h1**2+mubar*(u2**2+v2**2+csq2*h2**2)
-  enorm=average(wka)/(average(wkb)+small)
+  enorm=sqrt(average(wka)/(average(wkb)+small))
    !Small = 1.d-12 is added to avoid dividing by zero for a rest state
+  
+   !Employ relaxation to improve convergence:
+  h1=wgt*h1+wgtc*h1o
+  h2=wgt*h2+wgtc*h2o
 
-   !Store current guess to recompute error in the next iteration:
-  h1pre=h1
-  h2pre=h2
-  u1pre=u1
-  u2pre=u2
-  v1pre=v1
-  v2pre=v2
+  u1=wgt*u1+wgtc*u1o
+  u2=wgt*u2+wgtc*u2o
+
+  v1=wgt*v1+wgtc*v1o
+  v2=wgt*v2+wgtc*v2o
+
 enddo
 !<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
  !Passing this, we have converged.
 
- !Return delta and gamma to physical space:
+ !Return zeta, delta and gamma to physical space:
+call revfft(ng,nt,z1,trig,factors)
+call revfft(ng,nt,z2,trig,factors)
+
 d1=ds1
 call revfft(ng,nt,d1,trig,factors)
 d2=ds2
