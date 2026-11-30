@@ -405,23 +405,38 @@ set var = $<
 if ($var != "") set damping = $var
 
 if ($damping == "y") then 
-   set tau = 250
-   echo -n ' Thermal damping time scale, tau (default' $tau')? '
+   set tau1 = 250
+   echo -n ' Layer 1 thermal damping time scale, tau_1 (default' $tau1')? '
    set var = $<
-   if ($var != "") set tau = $var
+   if ($var != "") set tau1 = $var
 
-   set r_th = `echo "1.0 / $tau" | bc -l`
-   set t_sim = `echo "scale=1; 20000 + 4*$tau" | bc -l`
+   set tau2 = $tau1
+   echo -n ' Layer 2 thermal damping time scale, tau_2 (default' $tau2')? '
+   set var = $<
+   if ($var != "") set tau2 = $var
+
+   set r_th1 = `echo "1.0 / $tau1" | bc -l`
+   set r_th2 = `echo "1.0 / $tau2" | bc -l`
+
+   set rat = `echo "$tau2 / $tau1" | bc -l`
+   if ($rat:r == 0) then
+      #tau2 < tau1:
+      set t_sim = `echo "scale=1; 20000 + 4*$tau1" | bc -l`
+   else
+      #tau2 >= tau1:
+      set t_sim = `echo "scale=1; 20000 + 4*$tau2" | bc -l`
+   endif
 
    echo ' ' >> job_info
-   echo ' Thermal damping time, tau:          ' $tau >> job_info
-   echo ' Thermal damping rate, 1/tau:        ' $r_th >> job_info
+   echo ' Layer 1 thermal damping time, tau_1:' $tau1 >> job_info
+   echo ' Layer 2 thermal damping time, tau_2:' $tau2 >> job_info
 
    # Append to jobname prefix:
    set prefix = {$prefix}th_
 else
    set t_sim = 100.0
-   set r_th = 0.0
+   set r_th1 = 0.0
+   set r_th2 = 0.0
 endif
 
 #-------------------------------------------------------------------
@@ -580,7 +595,7 @@ echo " Compiling source files....."
 echo " -----------------------------------------------------------------------"
 
 # Use C pre-processor to put chosen parameters $copts into parameters.f90
-set copts = "-DN_G=$n_lat -DN_CONTQ=$n_q -DT_SIM={$t_sim}d0 -DT_GSAVE={$t_gsave}d0 -DT_CSAVE={$t_csave}d0 -DT_STEP={$dt}d0 -DV_11={$v11}d0 -DV_12={$v12}d0 -DV_21={$v21}d0 -DV_22={$v22}d0 -DC_MODE1={$ctsq1}d0 -DC_MODE2={$ctsq2}d0 -DH_BAR1={$hbar1}d0 -DH_BAR2={$hbar2}d0 -DDEN_RAT={$alpha}d0 -DACC_GRAV={$gravity}d0 -DR_THERM={$r_th}d0 -DD_RATE={$d_rate}d0 -DPOW_HYPER=$n_nu -DFQ_RMS={$frms}d0 -DT_FQ={$tq}d0 -DN_BEG=$nbeg -DN_END=$nend -DI_SEED=$iseed -DTOP_FLAG=$topflag"
+set copts = "-DN_G=$n_lat -DN_CONTQ=$n_q -DT_SIM={$t_sim}d0 -DT_GSAVE={$t_gsave}d0 -DT_CSAVE={$t_csave}d0 -DT_STEP={$dt}d0 -DV_11={$v11}d0 -DV_12={$v12}d0 -DV_21={$v21}d0 -DV_22={$v22}d0 -DC_MODE1={$ctsq1}d0 -DC_MODE2={$ctsq2}d0 -DH_BAR1={$hbar1}d0 -DH_BAR2={$hbar2}d0 -DDEN_RAT={$alpha}d0 -DACC_GRAV={$gravity}d0 -DR_THERM1={$r_th1}d0 -DR_THERM2={$r_th2}d0 -DD_RATE={$d_rate}d0 -DPOW_HYPER=$n_nu -DFQ_RMS={$frms}d0 -DT_FQ={$tq}d0 -DN_BEG=$nbeg -DN_END=$nend -DI_SEED=$iseed -DTOP_FLAG=$topflag"
 
 precomp $copts parameters.f90
 

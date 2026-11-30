@@ -468,7 +468,7 @@ do lev=levbeg,levend
       do
         call renode(xd,yd,zd,npd,xa(ibeg),ya(ibeg),za(ibeg),npa(na))
          !Delete contour if deemed too small (see renode):
-        if (np(n) == 0) exit
+        if (npa(na) == 0) exit
         call renode(xa(ibeg),ya(ibeg),za(ibeg),npa(na),xd,yd,zd,npd)
          !Delete contour if deemed too small (see renode):
         if (npd == 0) exit

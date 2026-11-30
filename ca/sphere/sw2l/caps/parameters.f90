@@ -23,7 +23,8 @@ double precision,parameter:: tgsave=T_GSAVE,tcsave=T_CSAVE
 double precision,parameter:: vm11=V_11, vm12=V_12, vm21=V_21, vm22=V_22
 double precision,parameter:: hbar1=H_BAR1, hbar2=H_BAR2, denrat=DEN_RAT
 double precision,parameter:: gravity=ACC_GRAV, ctsq1=C_MODE1, ctsq2=C_MODE2
-double precision,parameter:: rth=R_THERM, drate=D_RATE, nnu=POW_HYPER
+double precision,parameter:: rth1=R_THERM1, rth2=R_THERM2
+double precision,parameter:: drate=D_RATE, nnu=POW_HYPER
 double precision,parameter:: fqrms=FQ_RMS, tfq=T_FQ
 integer,parameter:: nbeg=N_BEG, nend=N_END
 ! vmij       : Coefficients to convert layer quantities to mode quantities;
@@ -38,7 +39,7 @@ integer,parameter:: nbeg=N_BEG, nend=N_END
 ! gravity    : The acceleration due to gravity (see hinvert script)
 ! ctsq1      : Short-scale gravity-wave speed associated with 1st vertical mode
 ! ctsq2      : Short-scale gravity-wave speed associated with 2nd vertical mode
-! rth        : thermal damping rate
+! rth1,rth2  : thermal damping rates in layers 1 & 2
 ! drate      : drate*fpole is the hyperviscous damping rate on wavenumber ng
 ! nnu        : power of hyperviscosity
 ! fqrms      : r.m.s. PV forcing amplitude

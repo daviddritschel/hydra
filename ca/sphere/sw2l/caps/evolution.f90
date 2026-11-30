@@ -551,7 +551,7 @@ if (forcing) sqd1=sqd1+vt12*fq
  !Add non-conservative term associated with thermal damping if present:
 if (thermal) then
   do i=1,nt
-    sqd1(:,i)=sqd1(:,i)+rth*(q1(:,i)+cof)*(one-one/(one+h1(:,i)))
+    sqd1(:,i)=sqd1(:,i)+rth1*(q1(:,i)+cof)*(one-one/(one+h1(:,i)))
   enddo
 endif
 
@@ -573,7 +573,7 @@ if (forcing) sqd2=sqd2+vt22*fq
  !Add non-conservative term associated with thermal damping if present:
 if (thermal) then
   do i=1,nt
-    sqd2(:,i)=sqd2(:,i)+rth*(q2(:,i)+cof)*(one-one/(one+h2(:,i)))
+    sqd2(:,i)=sqd2(:,i)+rth2*(q2(:,i)+cof)*(one-one/(one+h2(:,i)))
   enddo
 endif
 
@@ -724,7 +724,7 @@ wke=d1*h1+om1*wkd+v1*wkc
  !Note om1 = u_1/r on rhs above
 
  !If thermal damping is present, add its contribution:
-if (thermal) wke=wke+rth*h1
+if (thermal) wke=wke+rth1*h1
 
  !Compute Laplacian of wke = div(h_1*(u_1,v_1)) after de-aliasing:
 call dealias(wke)
@@ -743,7 +743,7 @@ wke=d2*h2+om2*wkd+v2*wkc
  !Note om2 = u_2/r on rhs above
 
  !If thermal damping is present, add its contribution:
-if (thermal) wke=wke+rth*h2
+if (thermal) wke=wke+rth2*h2
 
  !Compute Laplacian of wke after de-aliasing:
 call dealias(wke)

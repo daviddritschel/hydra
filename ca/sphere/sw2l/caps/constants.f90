@@ -99,6 +99,6 @@ double precision,parameter:: dq=two*fpole/dble(ncont), dqi=one/dq
 !-------------------------------------------------------------------------
  !Logicals:
 logical,parameter:: forcing=(fqrms > zero)
-logical,parameter:: thermal=(rth > zero)
+logical,parameter:: thermal=(rth1+rth2 > zero)
 
 end module constants
