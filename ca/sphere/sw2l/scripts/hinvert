@@ -27,9 +27,6 @@ hrat = float(q_in or 1.2)
 h1 = 1.0/(1.0+hrat)
 h2 = h1*hrat
 
-# Mass ratio of layers:
-mubar = denrat*hrat
-
 print()
 print(' Without loss of generality, the polar Coriolis frequency f_p = 4*pi.')
 print()

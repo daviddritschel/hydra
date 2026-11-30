@@ -171,8 +171,8 @@ do while (hnorm > tolh)
   call revfft(ng,nt,h2,trig,factors) 
 
    !Compute relative rms error:
-  wka=csq1*(h1-h1o)**2+mubar*csq2*(h2-h2o)**2
-  wkb=csq1*h1**2+mubar*csq2*h2**2
+  wka=csq1*(h1-h1o)**2+mrat*csq2*(h2-h2o)**2
+  wkb=csq1*h1**2+mrat*csq2*h2**2
   hnorm=sqrt(average(wka)/(average(wkb)+small))
    !small = 1.d-12 is added to avoid dividing by zero for a rest state
 

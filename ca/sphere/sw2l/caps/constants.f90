@@ -84,9 +84,9 @@ double precision,parameter:: ctsq1i=one/ctsq1, ctsq2i=one/ctsq2
  !Constant offset to remove for defining available potential energy:
 double precision,parameter:: dape=hbar1**2+denrat*hbar2*(two*hbar1+hbar2)
 
- !Mean layer depth & mass ratio, and related constants:
-double precision,parameter:: hrat=hbar2/hbar1,mubar=denrat*hrat
-double precision,parameter:: mrat1=one/(one+mubar),mrat2=mubar*mrat1
+ !Mean layer depth & mass ratio:
+double precision,parameter:: hrat=hbar2/hbar1,mrat=denrat*hrat
+double precision,parameter:: mfac=one/(one+mrat)
 
 !-------------------------------------------------------------------------
  !For optional stochastic forcing; number of spherical harmonics needed:

@@ -874,9 +874,9 @@ do while (enorm > tole)
   call revfft(ng,nt,v2,trig,factors)
 
    !Compute relative error (measured by the energy norm):
-  wka=(u1-u1o)**2+(v1-v1o)**2+csq1*(h1-h1o)**2 &
-       +mubar*((u2-u2o)**2+(v2-v2o)**2+csq2*(h2-h2o)**2)
-  wkb=u1**2+v1**2+csq1*h1**2+mubar*(u2**2+v2**2+csq2*h2**2)
+  wka=        (u1-u1o)**2+(v1-v1o)**2+csq1*(h1-h1o)**2 &
+       +mrat*((u2-u2o)**2+(v2-v2o)**2+csq2*(h2-h2o)**2)
+  wkb=u1**2+v1**2+csq1*h1**2+mrat*(u2**2+v2**2+csq2*h2**2)
   enorm=sqrt(average(wka)/(average(wkb)+small))
    !Small = 1.d-12 is added to avoid dividing by zero for a rest state
 
