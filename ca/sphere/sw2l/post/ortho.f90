@@ -265,7 +265,7 @@ do
   loop=loop+1
    !Read each frame of the data:
   read(10+lay,rec=loop,iostat=iread) t,qq(1:ng,1:nt)
-  if (iread \= 0) exit 
+  if (iread /= 0) exit 
 
    !Copy latitudes adjacent to poles (j = 1 and ng) with a pi
    !shift in longitude to simplify interpolation below:

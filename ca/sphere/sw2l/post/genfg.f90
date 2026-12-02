@@ -437,11 +437,11 @@ qa=zero
 
  !Determine crossing indices:
 do k=il1(iz),il2(iz)
-  if (ntc(k) \= 0) then
+  if (ntc(k) /= 0) then
     jump=sign(1,ntc(k))
     ioff=ntu+ilm1(k)+(1+jump)/2
     ncr=0
-    do while (ncr \= ntc(k))
+    do while (ncr /= ntc(k))
       i=1+mod(ioff+ncr,ntu)
       rlatc=dlui*(hpi+atan(cx(k)*clonu(i)+cy(k)*slonu(i)))
       j=int(rlatc)+1
@@ -525,11 +525,11 @@ enddo
 
  !Determine crossing indices:
 do k=1,npt
-  if (ntc(k) \= 0) then
+  if (ntc(k) /= 0) then
     jump=sign(1,ntc(k))
     ioff=ntv+ilm1(k)+(1+jump)/2
     ncr=0
-    do while (ncr \= ntc(k))
+    do while (ncr /= ntc(k))
       i=1+mod(ioff+ncr,ntv)
       rlatc=dlfi*(hpi+atan(cx(k)*clonf(i)+cy(k)*slonf(i)))
       j=int(rlatc)+1

@@ -68,7 +68,7 @@ do
   loop=loop+1
   iread=0
   read(31,rec=loop,iostat=iread) tr4,qqr4
-  if (iread \= 0) exit
+  if (iread /= 0) exit
   t=dble(tr4)
   h1=dble(qqr4)
   read(41,rec=loop,iostat=iread) tr4,qqr4

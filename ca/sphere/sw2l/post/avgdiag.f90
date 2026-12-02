@@ -32,7 +32,7 @@ do
   iread=0
    !Read Ro_max, Fr_max & Ro_rms:
   read(15,*,iostat=iread) t,romax,frmax,rorms
-  if (iread \= 0) exit 
+  if (iread /= 0) exit 
 
   if (t+1.d-6 >= tc) then
     ! Accumulate time average:

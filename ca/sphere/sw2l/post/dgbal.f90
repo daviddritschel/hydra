@@ -164,12 +164,12 @@ else
     iread=0
      !Read the PV anomaly from q1.r4 & q2.r4:
     read(30,rec=loop,iostat=iread) tr4,qqr4
-    if (iread \= 0) exit
+    if (iread /= 0) exit
     q1=dble(qqr4)
     t=dble(tr4)
 
     read(40,rec=loop,iostat=iread) tr4,qqr4
-    if (iread \= 0) exit
+    if (iread /= 0) exit
     q2=dble(qqr4)
     t=dble(tr4)
 
