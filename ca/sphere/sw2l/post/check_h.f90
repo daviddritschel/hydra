@@ -43,8 +43,7 @@ double precision:: h1o(ng,nt),h2o(ng,nt)
 double precision:: fs1(ng,nt),fs2(ng,nt)
 
 double precision:: wka(ng,nt),wkb(ng,nt)
-double precision:: rhs(ng)
-double precision:: t,hnorm,avg
+double precision:: t,hnorm
 double precision:: em1,er1,em2,er2
 double precision:: wgt,wgtc
 integer:: i,m,iopt
@@ -66,8 +65,8 @@ read(11,rec=2) t, h2
 close(11)
 
  !Ensure domain average is zero:
-call zeroavg(h1)
-call zeroavg(h2)
+call remove_mean_phys(h1)
+call remove_mean_phys(h2)
 
  !Keep copies for computing differences below:
 h1i = h1
@@ -90,8 +89,8 @@ read(11,rec=2) t, z2
 close(11)
 
  !Ensure domain average is zero:
-call zeroavg(z1)
-call zeroavg(z2)
+call remove_mean_phys(z1)
+call remove_mean_phys(z2)
 
 !----------------------------------------------------------------------
  !Read gamma:
@@ -122,13 +121,8 @@ call forfft(ng,nt,fs1,trig,factors)
 call forfft(ng,nt,fs2,trig,factors)
 
  !Remove global mean values:
-rhs=fs1(:,1)*clat
-avg=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
-fs1(:,1)=fs1(:,1)-avg
-
-rhs=fs2(:,1)*clat
-avg=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
-fs2(:,1)=fs2(:,1)-avg
+call remove_mean_spec(fs1)
+call remove_mean_spec(fs2)
 
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
  !Iterate to find h1 & h2, with all other quantities fixed:

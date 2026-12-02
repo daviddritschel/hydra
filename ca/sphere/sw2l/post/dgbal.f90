@@ -69,7 +69,7 @@ write(*,*) ' Option?'
 read(*,*) iopt
 write(*,*)
 
-if (iopt .eq. 0) then
+if (iopt == 0) then
    !Only find balance at t = 0 to initialise; read total PV:
   open(11,file='qq_init.r8',form='unformatted', &
         access='direct',status='old',recl=2*nbytes)
@@ -164,12 +164,12 @@ else
     iread=0
      !Read the PV anomaly from q1.r4 & q2.r4:
     read(30,rec=loop,iostat=iread) tr4,qqr4
-    if (iread .ne. 0) exit
+    if (iread \= 0) exit
     q1=dble(qqr4)
     t=dble(tr4)
 
     read(40,rec=loop,iostat=iread) tr4,qqr4
-    if (iread .ne. 0) exit
+    if (iread \= 0) exit
     q2=dble(qqr4)
     t=dble(tr4)
 
@@ -303,13 +303,13 @@ do i=1,nt
   z2(:,i)=q2(:,i)-cof
 enddo
 
- !Remove global average:
-z1=z1-average(z1)
-z2=z2-average(z2)
-
- !Convert to semi-spectral space for use in the loop below
+ !Convert zeta to semi-spectral space for use in the loop below:
 call forfft(ng,nt,z1,trig,factors)
 call forfft(ng,nt,z2,trig,factors)
+
+ !Remove global average:
+call remove_mean_spec(z1)
+call remove_mean_spec(z2)
  !Note, z1 & z2 will be redefined during the iteration.
 
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
@@ -318,7 +318,7 @@ call forfft(ng,nt,z2,trig,factors)
  !Energy norm error (must be > tole to start):
 enorm=one
 first=.true.
-do while (enorm .gt. tole)
+do while (enorm > tole)
    !Save previous fields to be able to compute error below:
   h1o=h1
   h2o=h2
@@ -459,7 +459,7 @@ enddo
  !Energy norm error (must be > tole to start):
 enorm=one
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-do while (enorm .gt. tole)
+do while (enorm > tole)
    !Save previous fields to be able to compute error below:
   h1o=h1
   h2o=h2
@@ -710,7 +710,7 @@ double precision:: wka(ng,nt),wkb(ng,nt),wkc(ng,nt),wkd(ng,nt)
 double precision:: wke(ng,nt),wkf(ng,nt),wkg(ng,nt),wkh(ng,nt)
 double precision:: om1(ng,nt),om2(ng,nt)
 double precision:: usq1(ng,nt),usq2(ng,nt)
-double precision:: d1(ng,nt),d2(ng,nt),rhs(ng),avgval
+double precision:: d1(ng,nt),d2(ng,nt)
 integer:: i
 
 !--------------------------------------------------------------
@@ -836,7 +836,7 @@ wke=d1*h1+om1*wkd+v1*wkc
  !Note om1 = u_1/r on rhs above
 
  !If thermal damping is present, add its contribution:
-if (thermal) wke=wke+rth*h1
+if (thermal) wke=wke+rth1*h1
 
  !Compute Laplacian of wke = div(h_1*(u_1,v_1)) after de-aliasing:
 call dealias(wke)
@@ -855,7 +855,7 @@ wke=d2*h2+om2*wkd+v2*wkc
  !Note om2 = u_2/r on rhs above
 
  !If thermal damping is present, add its contribution:
-if (thermal) wke=wke+rth*h2
+if (thermal) wke=wke+rth2*h2
 
  !Compute Laplacian of wke after de-aliasing:
 call dealias(wke)
@@ -933,21 +933,11 @@ sgs2=wkg+wkh+fpole*wkf-sgs2
 
 !-----------------------------------------------------
  !Remove global mean values of sds & sgs:
-rhs=sds1(:,1)*clat
-avgval=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
-sds1(:,1)=sds1(:,1)-avgval
+call remove_mean_spec(sds1)
+call remove_mean_spec(sds2)
 
-rhs=sds2(:,1)*clat
-avgval=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
-sds2(:,1)=sds2(:,1)-avgval
-
-rhs=sgs1(:,1)*clat
-avgval=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
-sgs1(:,1)=sgs1(:,1)-avgval
-
-rhs=sgs2(:,1)*clat
-avgval=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
-sgs2(:,1)=sgs2(:,1)-avgval
+call remove_mean_spec(sgs1)
+call remove_mean_spec(sgs2)
 
 return
 end subroutine source

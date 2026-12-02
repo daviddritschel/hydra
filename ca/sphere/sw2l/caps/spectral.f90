@@ -978,9 +978,7 @@ do j=ngm1,1,-1
 enddo
 
  !Remove global mean value of sol:
-rhs=sol(:,1)*clat
-const=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
-sol(:,1)=sol(:,1)-const
+call remove_mean_spec(sol)
 
 !------------------------------------------------------------------
  !Loop over azonal longitudinal wavenumbers and solve the 2x2 block
@@ -1063,9 +1061,7 @@ do m=1,nt
 enddo
 
  !Remove global mean value of sol:
-rhs=sol(:,1)*clat
-avgsol=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
-sol(:,1)=sol(:,1)-avgsol
+call remove_mean_spec(sol)
 
 return
 end subroutine simp1
@@ -1120,9 +1116,7 @@ do m=1,nt
 enddo
 
  !Remove global mean value of sol:
-rhs=sol(:,1)*clat
-avgsol=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
-sol(:,1)=sol(:,1)-avgsol
+call remove_mean_spec(sol)
 
 return
 end subroutine simp2
@@ -1176,9 +1170,7 @@ do m=1,nt
 enddo
 
  !Remove global mean value of sol:
-rhs=sol(:,1)*clat
-avgsol=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
-sol(:,1)=sol(:,1)-avgsol
+call remove_mean_spec(sol)
 
 return
 end subroutine helm1
@@ -1232,9 +1224,7 @@ do m=1,nt
 enddo
 
  !Remove global mean value of sol:
-rhs=sol(:,1)*clat
-avgsol=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
-sol(:,1)=sol(:,1)-avgsol
+call remove_mean_spec(sol)
 
 return
 end subroutine helm2
@@ -1450,7 +1440,7 @@ end subroutine latdamp
 subroutine lopass(var)
 ! Applies a low-pass 2nd-order Butterworth filter to the field var
 ! (individually to latitudinal modes - around great circles -
-!  then to longitudinal modes).
+! then to longitudinal modes).
 
 ! var is in semi-spectral space (physical latitude, spectral longitude)
 
@@ -1509,7 +1499,7 @@ end subroutine
 subroutine hipass(var)
 ! Applies a high-pass 2nd-order Butterworth filter to the field var
 ! (individually to latitudinal modes - around great circles -
-!  then to longitudinal modes).
+! then to longitudinal modes).
 
 ! var is in semi-spectral space (physical latitude, spectral longitude)
 
@@ -1623,7 +1613,6 @@ end subroutine dealias
 
 subroutine getrms(var,vrms)
 ! Computes the rms value of a gridded field var.
-! *** Note wka is used as a work array ***
 
 implicit none
 
@@ -1650,17 +1639,16 @@ end subroutine getrms
 
 !==========================================================================
 
-subroutine zeroavg(var)
+subroutine remove_mean_phys(var)
 ! Removes the mean of a gridded field var.
-! *** Note wka is used as a work array ***
 
 implicit none
 
- !Passed variables:
-double precision:: var(ng,nt),vsum
+ !Passed variable:
+double precision:: var(ng,nt)
 
  !Local variables:
-double precision:: wka(ng,nt)
+double precision:: wka(ng,nt),vsum
 integer:: i
 
  !-----------------------------------------------------
@@ -1679,7 +1667,33 @@ vsum=vsum*dsumi
 var=var-vsum
 
 return
-end subroutine zeroavg
+end subroutine remove_mean_phys
+
+!==========================================================================
+
+subroutine remove_mean_spec(var)
+! Removes the mean of a semi-spectral field var.
+
+implicit none
+
+ !Passed variable:
+double precision:: var(ng,nt)
+
+ !Local variables:
+double precision:: rhs(ng),avgval
+
+ !----------------------------------------------------------------
+ !Only mode "1" (corresponding to zonal wavenumber 0) is modified:
+rhs=var(:,1)*clat
+
+ !Compute 4th-order average:
+avgval=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
+
+ !Remove mean:
+var(:,1)=var(:,1)-avgval
+
+return
+end subroutine remove_mean_spec
 
 !==========================================================================
 

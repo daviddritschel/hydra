@@ -43,7 +43,7 @@ call initialise
 
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
  !Start the time loop:
-do while (t .le. tsim)
+do while (t <= tsim)
 
    !Obtain new PV contours:
   call recont
@@ -74,7 +74,7 @@ subroutine initialise
 implicit none
 
 ! Local variables:
-double precision:: qt(ng,nt)
+double precision:: qt1(ng,nt),qt2(ng,nt)
 integer:: i, iz
 
 !----------------------------------------------------------------------
@@ -115,15 +115,6 @@ read(11,rec=1) t, qs1
 read(11,rec=2) t, qs2
 close(11)
 
- !Subtract planetary vorticity (cof), de-alias and convert to
- !semi-spectral space as qs1 & qs2:
-do i = 1,nt
-  qs1(:,i) = qs1(:,i)-cof
-  qs2(:,i) = qs2(:,i)-cof
-enddo
-call dealias(qs1)
-call dealias(qs2)
-
 !----------------------------------------------------------------------
  !Read in gridded divergence, ds:
 open(11, file = 'dd_init.r8', form = 'unformatted', &
@@ -132,13 +123,13 @@ read(11,rec=1) t, ds1
 read(11,rec=2) t, ds2
 close(11)
 
- !Ensure domain average is zero:
-call zeroavg(ds1)
-call zeroavg(ds2)
+ !Convert to semi-spectral space as ds:
+call forfft(ng, nt, ds1, trig, factors)
+call forfft(ng, nt, ds2, trig, factors)
 
- !De-alias and convert to semi-spectral space as ds:
-call dealias(ds1)
-call dealias(ds2)
+ !Ensure domain average is zero:
+call remove_mean_spec(ds1)
+call remove_mean_spec(ds2)
 
 !----------------------------------------------------------------------
  !Read in gridded acceleration divergence, gs:
@@ -148,15 +139,25 @@ read(11,rec=1) t, gs1
 read(11,rec=2) t, gs2
 close(11)
 
- !Ensure domain average is zero:
-call zeroavg(gs1)
-call zeroavg(gs2)
+ !Convert to semi-spectral space as gs:
+call forfft(ng, nt, gs1, trig, factors)
+call forfft(ng, nt, gs2, trig, factors)
 
- !De-alias and convert to semi-spectral space as gs:
-call dealias(gs1)
-call dealias(gs2)
+ !Ensure domain average is zero:
+call remove_mean_spec(gs1)
+call remove_mean_spec(gs2)
 
 !----------------------------------------------------------------------
+ !Define PV anomaly (qt) needed for inversion below:
+do i=1,nt
+  qt1(:,i)=qs1(:,i)-cof
+  qt2(:,i)=qs2(:,i)-cof
+enddo
+
+ !Convert qt to semi-spectral space, as needed in the call below:
+call forfft(ng,nt,qt1,trig,factors) 
+call forfft(ng,nt,qt2,trig,factors) 
+
  !Obtain initial dimensionless height anomaly (h), velocity (u,v),
  !relative vorticity (z) and adjusted PV anomaly (q) consistent
  !with zero domain averaged relative vorticity in each layer:
@@ -168,8 +169,8 @@ v1 = zero
 v2 = zero
  !These quantities need initialisation before the first call in order
  !to measure convergence in subroutine main_invert:
-call main_invert(qs1,qs2,ds1,ds2,gs1,gs2,h1,h2,u1,u2,v1,v2,q1,q2,z1,z2)
- !Note: qsj, dsj & gsj (j = 1 & 2) are in semi-spectral space while 
+call main_invert(qt1,qt2,ds1,ds2,gs1,gs2,h1,h2,u1,u2,v1,v2,q1,q2,z1,z2)
+ !Note: qtj, dsj & gsj (j = 1 & 2) are in semi-spectral space while 
  !      hj, uj, vj, qj and zj are in physical space.
 
  !Define qr to build initial PV contours in recontour below:

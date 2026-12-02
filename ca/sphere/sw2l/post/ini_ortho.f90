@@ -189,7 +189,7 @@ do iy=1,ny
   do iz=1,nx
     zp=zg(iz)
     det=1.-yp**2-zp**2
-    if (det .gt. zero) then
+    if (det > zero) then
       xp=sqrt(det)
       xm=xp*clatc-zp*slatc
       zt=zp*clatc+xp*slatc

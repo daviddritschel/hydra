@@ -250,10 +250,10 @@ write(*,*) '   (2) As above, but using every nth point'
 write(*,*) '   (3) Partial domain view'
 read(*,*) iopt
 
-if (iopt .eq. 2) then
+if (iopt == 2) then
   write(*,*) ' Enter the stride, n:'
   read(*,*) inc
-else if (iopt .eq. 3) then
+else if (iopt == 3) then
   write(*,'(a,i5,a)') ' There are ',nt,' longitudes.'
   write(*,*) ' Range of longitude grid points (i1,i2) on original grid?'
   write(*,*) ' (Periodic wrapping is allowed => i2 > i1)'
@@ -322,11 +322,11 @@ do iz=1,nz
         access='stream',status='replace')
 
   write(*,*) ' Writing fine/q'//play//'-'//pind//'.r4'
-  if (iopt .eq. 1) then
+  if (iopt == 1) then
     nxu=ntv
     nyu=ngv
     write(44) real(t),rqa
-  else if (iopt .eq. 2) then
+  else if (iopt == 2) then
     nxu=ntv/inc
     nyu=ngv/inc
     do ix=1,nxu
@@ -345,7 +345,7 @@ do iz=1,nz
     iy1u=(iiy1-1)*mgv+1
     iy2u=iiy2*mgv
     nyu=iy2u-iy1u+1
-    if (ix1u .lt. ix2u) then
+    if (ix1u < ix2u) then
       write(44) real(t),rqa(iy1u:iy2u,ix1u:ix2u)
     else
       write(44) real(t),rqa(iy1u:iy2u,ix1u:ntv),rqa(iy1u:iy2u,1:ix2u)
@@ -437,11 +437,11 @@ qa=zero
 
  !Determine crossing indices:
 do k=il1(iz),il2(iz)
-  if (ntc(k) .ne. 0) then
+  if (ntc(k) \= 0) then
     jump=sign(1,ntc(k))
     ioff=ntu+ilm1(k)+(1+jump)/2
     ncr=0
-    do while (ncr .ne. ntc(k))
+    do while (ncr \= ntc(k))
       i=1+mod(ioff+ncr,ntu)
       rlatc=dlui*(hpi+atan(cx(k)*clonu(i)+cy(k)*slonu(i)))
       j=int(rlatc)+1
@@ -508,8 +508,8 @@ do k=1,npt
   sig=sign(one,cz(k))
   sq(k)=dq0*sig
   ntc(k)=ntc(k)-ntv*((2*ntc(k))/ntv)
-  if (sig*dble(ntc(k)) .lt. zero) ntc(k)=-ntc(k)
-  if (abs(cz(k)) .gt. zero) then
+  if (sig*dble(ntc(k)) < zero) ntc(k)=-ntc(k)
+  if (abs(cz(k)) > zero) then
     cx(k)=cx(k)/cz(k)
     cy(k)=cy(k)/cz(k)
   endif
@@ -525,11 +525,11 @@ enddo
 
  !Determine crossing indices:
 do k=1,npt
-  if (ntc(k) .ne. 0) then
+  if (ntc(k) \= 0) then
     jump=sign(1,ntc(k))
     ioff=ntv+ilm1(k)+(1+jump)/2
     ncr=0
-    do while (ncr .ne. ntc(k))
+    do while (ncr \= ntc(k))
       i=1+mod(ioff+ncr,ntv)
       rlatc=dlfi*(hpi+atan(cx(k)*clonf(i)+cy(k)*slonf(i)))
       j=int(rlatc)+1

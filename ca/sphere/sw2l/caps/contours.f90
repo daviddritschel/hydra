@@ -310,11 +310,11 @@ do iz=1,nz
 
      !Determine crossing indices:
     do k=il1(iz),il2(iz)
-      if (ntc(k) .ne. 0) then
+      if (ntc(k) \= 0) then
         jump=sign(1,ntc(k))
         ioff=ntf+ilm1(k)+(1+jump)/2
         ncr=0
-        do while (ncr .ne. ntc(k))
+        do while (ncr \= ntc(k))
           i=1+mod(ioff+ncr,ntf)
           rlatc=dlfi*(hpi+atan(cx(k)*clonf(i)+cy(k)*slonf(i)))
           j=int(rlatc)+1
@@ -499,7 +499,7 @@ npt=0
  !              Begin a major loop over layers
  !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 do iz=1,nz
-  if (jl2(iz) .gt. 0) then
+  if (jl2(iz) > 0) then
      !There are contours in this layer.  Calculate beginning and 
      !ending contours (jq1,jq2) for each distinct value of ind:
     j1=jl1(iz)
@@ -511,7 +511,7 @@ do iz=1,nz
     levq(1)=levp
     do j=j1+1,j2
       lev=ind(j)
-      if (lev .gt. levp) then
+      if (lev > levp) then
         jq2(nlev)=j-1
         nlev=nlev+1
         jq1(nlev)=j
@@ -790,7 +790,7 @@ do iz=1,nz
           is=next(i)
            !Generate the contour using next() and finish when the
            !original node (i) is reached:
-          do while (is .ne. i) 
+          do while (is \= i) 
             npd=npd+1
             fac=one/sqrt(x(is)**2+y(is)**2+z(is)**2)
             xd(npd)=fac*x(is)
@@ -1071,7 +1071,7 @@ else
     iend=node(k+1)
     i=ibeg
     sum=zero
-    do while (i .ne. iend)
+    do while (i \= iend)
       sum=sum+e(i)
       i=nextr(i)
     enddo
@@ -1085,7 +1085,7 @@ else
        !Make the sum of e(i) equal to npseg
       fac=dble(npseg)/sum
       i=ibeg
-      do while (i .ne. iend)
+      do while (i \= iend)
         e(i)=fac*e(i)
         i=nextr(i)
       enddo

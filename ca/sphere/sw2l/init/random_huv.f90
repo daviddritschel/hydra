@@ -61,8 +61,7 @@ ordend = 6
 call generate_random_field(z1, qmax, ordbeg, ordend)
 
 ! Ensure zero domain average:
-qmax = average(z1)
-z1 = z1 - qmax
+call remove_mean_phys(z1)
 
 ! Generate random field for z_2:
 qmax = 3.0d0
@@ -71,8 +70,7 @@ ordend = 12
 call generate_random_field(z2, qmax, ordbeg, ordend)
 
 ! Ensure zero domain average:
-qmax = average(z2)
-z2 = z2 - qmax
+call remove_mean_phys(z2)
 
 !------------------------------------------------------
 ! Compute PV in each layer:

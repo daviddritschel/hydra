@@ -40,7 +40,7 @@ loop=0
 do
   iread=0
   read(51,*,iostat=iread) t
-  if (iread .ne. 0) exit 
+  if (iread \= 0) exit 
   read(61,*) t
   read(52,*) t
   read(62,*) t

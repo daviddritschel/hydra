@@ -45,13 +45,13 @@ ireg=0
 
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
  !Start the time loop:
-do while (t .le. tsim)
+do while (t <= tsim)
 
    !Save data periodically:
   itime=nint(t/dt)
   jtime=itime/ngsave
-  if (ngsave*jtime .eq. itime) then
-    call inversion
+  if (ngsave*jtime == itime) then
+    call inversion(1)
     call savegrid(jtime+1)
     ggen=.false.
   else
@@ -59,14 +59,14 @@ do while (t .le. tsim)
   endif
    !ggen is used to indicate if calling inversion is needed in advance below
   jtime=itime/ncsave
-  if (ncsave*jtime .eq. itime) call savecont(jtime+1)
+  if (ncsave*jtime == itime) call savecont(jtime+1)
 
    !Perform contour surgery or recontouring when twist is large enough:
-  if (twist .gt. twistmax) then
+  if (twist > twistmax) then
     ireg=ireg+1
 
      !Don't continue if maximum number of regularisations reached:
-    if (ireg .eq. nregmax) then
+    if (ireg == nregmax) then
        !Prepare PV residual qr for recontouring (and preserve qs):
       call prepare
        !Exit module and go to recontouring:
@@ -91,12 +91,12 @@ enddo
  !Possibly save final data:
 itime=nint(t/dt)
 jtime=itime/ngsave
-if (ngsave*jtime .eq. itime) then
-  call inversion
+if (ngsave*jtime == itime) then
+  call inversion(1)
   call savegrid(jtime+1)
 endif
 jtime=itime/ncsave
-if (ncsave*jtime .eq. itime) call savecont(jtime+1)
+if (ncsave*jtime == itime) call savecont(jtime+1)
 
 return
 end subroutine advect
@@ -106,19 +106,31 @@ end subroutine advect
 subroutine init
 
 ! Initialises residual PV for normal time integration following 
-! contour regeneration. Note qs1 & qs2 contain the semi-spectral
-! PV anomaly in each layer.
+! contour regeneration. Note, on input, qs1 & qs2 contain the full
+! gridded PV in each layer. On exit, qs1 & qs2 are the semi-spectral
+! PV anomalies.
 
 implicit none
 
 ! Local variable:
 double precision:: qa(ng,nt,nz)
+integer:: i
 
 !------------------------------------------------------------------
  !Record active contour complexity to complexity.asc:
 write(14,'(1x,f12.5,1x,i8,1x,i9)') t,n,npt
 
 !------------------------------------------------------------
+ !Re-instate qs as the PV anomaly (here qs is on the grid):
+do i=1,nt
+  qs1(:,i)=qs1(:,i)-cof
+  qs2(:,i)=qs2(:,i)-cof
+enddo
+
+ !Convert qs to semi-spectral space:
+call forfft(ng,nt,qs1,trig,factors) 
+call forfft(ng,nt,qs2,trig,factors) 
+
  !Convert PV contours (x,y,z) to gridded PV anomaly as qa:
 call con2grid(qa)
 
@@ -149,7 +161,7 @@ subroutine prepare
 implicit none
 
 ! Local variables:
-double precision:: zpf(ng,nt),avgzpf
+double precision:: wka(ng,nt)
 integer:: i,iz
 
 !------------------------------------------------------------
@@ -160,44 +172,39 @@ integer:: i,iz
 call reset
  !Note, qc is obtained in reset by a call to con2grid.
 
- !Obtain full PV anomaly on the grid as qr:
-qr(:,:,1)=qs1
-call revfft(ng,nt,qr(:,:,1),trig,factors)
-qr(:,:,2)=qs2
-call revfft(ng,nt,qr(:,:,2),trig,factors)
+ !Obtain PV anomaly (qs) on the grid:
+call revfft(ng,nt,qs1,trig,factors)
+call revfft(ng,nt,qs2,trig,factors)
 
- !Add f to define the total PV, including the planetary part:
-do iz=1,nz
-  do i=1,nt
-    qr(:,i,iz)=qr(:,i,iz)+cof
-  enddo
+ !Add f to define full PV:
+do i=1,nt
+  qs1(:,i)=qs1(:,i)+cof
+  qs2(:,i)=qs2(:,i)+cof
 enddo
 
  !Correct average PV in each layer by enforcing zero average vorticity:
-zpf=qr(:,:,1)*(one+h1)
-avgzpf=average(zpf)
-qr(:,:,1)=qr(:,:,1)-avgzpf
+wka=qs1*(one+h1)
+qs1=qs1-average(wka)
+wka=qs2*(one+h2)
+qs2=qs2-average(wka)
 
-zpf=qr(:,:,2)*(one+h2)
-avgzpf=average(zpf)
-qr(:,:,2)=qr(:,:,2)-avgzpf
+ !Obtain PV at the south pole for use in recontouring:
+qsp(1)=sum(qs1( 1,:))/dble(nt)
+qsp(2)=sum(qs2( 1,:))/dble(nt)
 
- !Obtain unique polar values of qr for use in recontouring:
-do iz=1,nz
-  qsp(iz) = sum(qr( 1,:,iz))/dble(nt)
-  qnp(iz) = sum(qr(ng,:,iz))/dble(nt)
-enddo
+ !Obtain PV at the north pole for use in recontouring:
+qnp(1)=sum(qs1(ng,:))/dble(nt)
+qnp(2)=sum(qs2(ng,:))/dble(nt)
  !These are averages of points half a latitude spacing from the poles
 
  !Obtain PV anomaly due to contours (qc) on the grid:
 call revfft(ng,nt,qc1,trig,factors)
 call revfft(ng,nt,qc2,trig,factors)
- !Note: qc1 & qc2 were obtained in reset and are in this module's commons.
 
  !Define residual PV (qr) needed for recontouring:
 do i=1,nt
-  qr(:,i,1)=qr(:,i,1)-qc1(:,i)-cof
-  qr(:,i,2)=qr(:,i,2)-qc2(:,i)-cof
+  qr(:,i,1)=qs1(:,i)-qc1(:,i)-cof
+  qr(:,i,2)=qs2(:,i)-qc2(:,i)-cof
 enddo
 
  !Note: We are leaving this module after this; qd will be redefined
@@ -256,7 +263,7 @@ integer:: i,iter
 
 !------------------------------------------------------------------
  !Invert PV and compute velocity at current time level, say t=t^n:
-if (ggen) call inversion
+if (ggen) call inversion(0)
  !If ggen is false, inversion was called previously at this time level.
  !A zero argument above means qc does not need to be regenerated.
 
@@ -355,7 +362,7 @@ if (forcing) call pvforce
  !Iterate to improve estimates of F^{n+1}:
 do iter=1,niter
    !Perform inversion at t^{n+1} from estimated quantities:
-  call inversion
+  call inversion(1)
 
    !Calculate the source terms for PV (sqs,sqd) as well as those for
    !divergence and acceleration divergence (sds,sgs) for each *layer*:
@@ -381,8 +388,8 @@ do iter=1,niter
   qd1=diss*(qdm1+dt4*sqd1)-qdi1
   qd2=diss*(qdm2+dt4*sqd2)-qdi2
 
-  qs1=qsi1+dt*sqs1
-  qs2=qsi2+dt*sqs2
+  qs1=qsi1+dt2*sqs1
+  qs2=qsi2+dt2*sqs2
 
    !Update delta and gamma:
   call dgstep(dsi1,dsi2,gsi1,gsi2,nds1,nds2,ngs1,ngs2,sds1,sds2,sgs1,sgs2)
@@ -522,7 +529,7 @@ double precision:: wka(ng,nt),wkb(ng,nt),wkc(ng,nt),wkd(ng,nt)
 double precision:: wke(ng,nt),wkf(ng,nt),wkg(ng,nt),wkh(ng,nt)
 double precision:: om1(ng,nt),om2(ng,nt)
 double precision:: usq1(ng,nt),usq2(ng,nt)
-double precision:: d1(ng,nt),d2(ng,nt),rhs(ng),avgval
+double precision:: d1(ng,nt),d2(ng,nt)
 integer:: i
 
 !--------------------------------------------------------------
@@ -821,47 +828,42 @@ sgs2=wkg+wkh+fpole*wkf-sgs2
 
 !-----------------------------------------------------
  !Remove global mean values of sds & sgs:
-rhs=sds1(:,1)*clat
-avgval=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
-sds1(:,1)=sds1(:,1)-avgval
+call remove_mean_spec(sds1)
+call remove_mean_spec(sds2)
 
-rhs=sds2(:,1)*clat
-avgval=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
-sds2(:,1)=sds2(:,1)-avgval
-
-rhs=sgs1(:,1)*clat
-avgval=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
-sgs1(:,1)=sgs1(:,1)-avgval
-
-rhs=sgs2(:,1)*clat
-avgval=(f1112*(rhs(1)+rhs(ng))+sum(rhs(2:ngm1)))*rsumi
-sgs2(:,1)=sgs2(:,1)-avgval
+call remove_mean_spec(sgs1)
+call remove_mean_spec(sgs2)
 
 return
 end subroutine source
 
 !=======================================================================
 
-subroutine inversion
+subroutine inversion(iopt)
 
 ! Finds the gridded dimensionless height (thickness) anomaly (h) and
 ! velocity field (u,v) from the PV contours and the (semi-spectral)
 ! divergence (ds) and acceleration divergence (gs).
-  
+
+! if iopt = 1, qc (semi-spectral) is found from the PV contours.
+
 implicit none
+integer:: iopt  
 
 ! Local variable:
 double precision:: qa(ng,nt,nz)
 
 !------------------------------------------------------------
- !Convert PV contours (x,y,z) to gridded PV anomaly as qa:
-call con2grid(qa)
+if (iopt .eq. 1) then
+   !Convert PV contours (x,y,z) to gridded PV anomaly as qa:
+  call con2grid(qa)
 
- !Convert each component to semi-spectral space as qc1 & qc2:
-qc1=qa(:,:,1)
-call forfft(ng,nt,qc1,trig,factors) 
-qc2=qa(:,:,2)
-call forfft(ng,nt,qc2,trig,factors) 
+   !Convert each component to semi-spectral space as qc1 & qc2:
+  qc1=qa(:,:,1)
+  call forfft(ng,nt,qc1,trig,factors)
+  qc2=qa(:,:,2)
+  call forfft(ng,nt,qc2,trig,factors)
+endif
 
  !Combine fields to update qt with full (semi-spectral) field,
  !qt = F*(qs-qc) + qc + qd, where F is a low pass filter:
@@ -1158,7 +1160,7 @@ implicit none
 integer:: irec
 
  !Local variables:
-double precision:: qa(ng,nt)
+double precision:: wka(ng,nt)
 character(len=3):: pind
 
 !---------------------------------------------------------------
@@ -1169,13 +1171,14 @@ write(pind(1:3),'(i3.3)') irec
 write(80,'(i8,1x,i9,1x,f12.5,1x,f16.12)') n,npt,t,dq
 
  !Save residual needed to build ultra-fine-grid PV for plotting purposes:
-qa=qt1-qc1
-call revfft(ng,nt,qa,trig,factors)
-write(83,rec=2*irec-1) real(t),real(qa)
-qa=qt2-qc2
-call revfft(ng,nt,qa,trig,factors)
-write(83,rec=2*irec) real(t),real(qa)
-! Note: both layers are saved above
+wka=qt1-qc1
+call revfft(ng,nt,wka,trig,factors)
+write(83,rec=2*irec-1) real(t),real(wka)
+
+wka=qt2-qc2
+call revfft(ng,nt,wka,trig,factors)
+write(83,rec=2*irec) real(t),real(wka)
+! Note: both layers are saved above as successive records
 
  !Save PV contours:
 open(81,file='contours/qqindex'//pind,form='unformatted',status='replace')

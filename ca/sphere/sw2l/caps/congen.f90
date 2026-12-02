@@ -216,7 +216,7 @@ do j=1,na
 enddo
 
 do iz=1,nz
-  if (jl2(iz) .gt. 0) then
+  if (jl2(iz) > 0) then
     do j=jl1(iz),jl2(iz)
       lay(j)=iz
     enddo
@@ -276,11 +276,11 @@ qa=zero
 
  !Determine crossing indices:
 do k=il1(iz),il2(iz)
-  if (ntc(k) .ne. 0) then
+  if (ntc(k) \= 0) then
     jump=sign(1,ntc(k))
     ioff=ntu+ilm1(k)+(1+jump)/2
     ncr=0
-    do while (ncr .ne. ntc(k))
+    do while (ncr \= ntc(k))
       i=1+mod(ioff+ncr,ntu)
       rlatc=dlui*(hpi+atan(cx(k)*clonu(i)+cy(k)*slonu(i)))
       j=int(rlatc)+1
@@ -380,7 +380,7 @@ do lev=levbeg,levend
     enddo
 
     do iy=0,ngu-1
-      if (isy(iy) .ne. isy(iy+1)) then
+      if (isy(iy) \= isy(iy+1)) then
         ncr=ncr+1
         inc=(1-isy(iy))/2
         kib(ncr)=iy+1+ibx(ix,inc)
@@ -408,7 +408,7 @@ do lev=levbeg,levend
     enddo
 
     do ix=1,ntu
-      if (isx(ix) .ne. isx(ix+1)) then
+      if (isx(ix) \= isx(ix+1)) then
         ncr=ncr+1
         inc=(1-isx(ix))/2
         kib(ncr)=ibx(ix,1)+iy+1-inc
@@ -448,7 +448,7 @@ do lev=levbeg,levend
        !Use last crossing (noc) in this box (kob) as the next node:
       icrn=icrtab(kob,noc)
        !icrn gives the next point after icr (icrn is leaving box kob)
-      do while (icrn .ne. icr)
+      do while (icrn \= icr)
         noctab(kob)=noc-1
          !noctab is usually zero now except for boxes with a
          !maximum possible 2 crossings
