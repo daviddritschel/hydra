@@ -561,7 +561,7 @@ subroutine reset
 
 implicit none
 
- !Axillary PV array:
+ !Auxillary PV array:
 double precision:: qa(ng,nt)
 
 !-------------------------------------------------------------------
