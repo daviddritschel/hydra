@@ -67,7 +67,6 @@ write(*,*) ' (1) post-process from data in q1.r4 & q2.r4'
 write(*,*)
 write(*,*) ' Option?'
 read(*,*) iopt
-write(*,*)
 
 if (iopt == 0) then
    !Only find balance at t = 0 to initialise; read total PV:
@@ -253,8 +252,8 @@ double precision,parameter:: toler=1.d-12
  !where <:> means a horizontal domain average and dhj for j = 1 & 2
  !is the difference in h1 & h2 from the previous guess.
 
-double precision,parameter:: wgt=0.5d0, wgtc=1.d0-wgt
- !wgt: relaxation parameter used to speed convergence (wgt near 1 fails)
+ !wgt: dynamic relaxation parameter (starts at 1; wgtc = 1 - wgt):
+double precision:: wgt,wgtc
 
  !Divergent part of the velocity field:
 double precision:: ud1(ng,nt),ud2(ng,nt)
@@ -276,8 +275,8 @@ double precision:: sgs1(ng,nt),sgs2(ng,nt)
 double precision:: wka(ng,nt),wkb(ng,nt),wkc(ng,nt),wkd(ng,nt)
 
  !Other quantities:
-double precision:: hnorm
-integer:: i,m
+double precision:: hnorm,hnormo,ratio
+integer:: i,m,iter
 logical:: first
 
  !----------------------------------------------------------------------
@@ -315,7 +314,10 @@ call remove_mean_spec(z2)
 
  !R.m.s. height error (must be > toler to start):
 hnorm=one
+ !Start with relaxation weight = 1:
+wgt=one
 first=.true.
+iter=0
 do while (hnorm > toler)
    !Save previous fields to be able to compute error below:
   h1o=h1
@@ -328,11 +330,8 @@ do while (hnorm > toler)
    !-------------------------------------------------------------------
    !Solve for h1 & h2 in mode space, where the equations are decoupled.
 
-  if (first) then
-     !On the first iteration, h1 = h2 = 0 so there is nothing to do here:
-    first=.false.
-  else
-     !All subsequent iterations. Now h1 & h2 are non-zero.   
+   !On the first iteration, h1 = h2 = 0 so there is nothing to do here:
+  if (.not. first) then
      !Convert layer fields h1 & h2 to semi-spectral space:
     call forfft(ng,nt,h1,trig,factors)
     call forfft(ng,nt,h2,trig,factors)
@@ -432,8 +431,11 @@ do while (hnorm > toler)
    !Compute rms error in height field:
   wka=(h1-h1o)**2+mrat*(h2-h2o)**2
   hnorm=sqrt(average(wka))
+!  write(*,*) iter,wgt,hnorm
 
-   !Employ relaxation to improve convergence:
+  !Employ relaxation to improve convergence:
+  wgtc=one-wgt
+
   h1=wgt*h1+wgtc*h1o
   h2=wgt*h2+wgtc*h2o
 
@@ -443,9 +445,26 @@ do while (hnorm > toler)
   v1=wgt*v1+wgtc*v1o
   v2=wgt*v2+wgtc*v2o
 
+  if (first) then
+     !Just save error for updating relaxation parameter next time:
+    hnormo=hnorm
+    first=.false.
+  else
+     !Adjust the weight:
+    ratio=hnorm/hnormo
+    if (ratio > one) then
+      wgt=max(0.5d0,0.7d0*wgt)
+    else if (ratio > 0.85d0) then
+      wgt=min(1.95d0,wgt+0.05d0)
+    endif
+    hnormo=hnorm
+  endif
+
+  iter=iter+1
 enddo
 !<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
  !Passing this, we have converged.
+write(*,*)
 
 !@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
  !Iterate to find all the balanced fields, including delta & gamma:
@@ -453,6 +472,8 @@ enddo
 
  !R.m.s. height error (must be > toler to start):
 hnorm=one
+wgt=one
+first=.true.
 !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
 do while (hnorm > toler)
    !Save previous fields to be able to use relaxation:
@@ -611,8 +632,10 @@ do while (hnorm > toler)
    !Compute rms error in height field:
   wka=(h1-h1o)**2+mrat*(h2-h2o)**2
   hnorm=sqrt(average(wka))
-  
+!  write(*,*) iter,wgt,hnorm
+
    !Employ relaxation to improve convergence:
+  wgtc=one-wgt
   h1=wgt*h1+wgtc*h1o
   h2=wgt*h2+wgtc*h2o
 
@@ -622,7 +645,25 @@ do while (hnorm > toler)
   v1=wgt*v1+wgtc*v1o
   v2=wgt*v2+wgtc*v2o
 
+  if (first) then
+     !Just save error for updating relaxation parameter next time:
+    hnormo=hnorm
+    first=.false.
+  else
+     !Adjust the weight:
+    ratio=hnorm/hnormo
+    if (ratio > one) then
+      wgt=max(0.5d0,0.7d0*wgt)
+    else if (ratio > 0.85d0) then
+      wgt=min(1.95d0,wgt+0.05d0)
+    endif
+    hnormo=hnorm
+  endif
+
+  iter=iter+1
 enddo
+
+write(*,'(a,i4,a)') ' Converged in ',iter,' iterations.'
 !<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
  !Passing this, we have converged.
 

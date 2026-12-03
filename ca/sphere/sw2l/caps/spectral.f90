@@ -711,8 +711,8 @@ double precision,parameter:: toler=1.d-12
  !where <:> means a horizontal domain average and dhj for j = 1 & 2
  !is the difference in h1 & h2 from the previous guess.
 
-double precision,parameter:: wgt=0.5d0, wgtc=1.d0-wgt
- !wgt: relaxation parameter used to speed convergence (wgt near 1 fails)
+ !wgt: dynamic relaxation parameter (starts at 1; wgtc = 1 - wgt):
+double precision:: wgt,wgtc
 
 double precision:: h1o(ng,nt),h2o(ng,nt)
 double precision:: u1o(ng,nt),u2o(ng,nt)
@@ -723,8 +723,9 @@ double precision:: vd1(ng,nt),vd2(ng,nt)
 double precision:: hm1(ng,nt),hm2(ng,nt)
 
 double precision:: wka(ng,nt),wkb(ng,nt),wkc(ng,nt)
-double precision:: hnorm
+double precision:: hnorm,hnormo,ratio
 integer:: i,m
+logical:: first
 
 !------------------------------------------------------------------
  !First compute divergent part of the velocity field (this is fixed
@@ -766,6 +767,9 @@ enddo
 
  !R.m.s. height error (must be > toler to start):
 hnorm=one
+ !Start with relaxation weight = 1:
+wgt=one
+first=.true.
 do while (hnorm > toler)
    !Save previous fields to be able to use relaxation:
   h1o=h1
@@ -875,6 +879,8 @@ do while (hnorm > toler)
   hnorm=sqrt(average(wka))
 
    !Employ relaxation to improve convergence:
+  wgtc=one-wgt
+
   h1=wgt*h1+wgtc*h1o
   h2=wgt*h2+wgtc*h2o
 
@@ -883,6 +889,21 @@ do while (hnorm > toler)
 
   v1=wgt*v1+wgtc*v1o
   v2=wgt*v2+wgtc*v2o
+
+  if (first) then
+     !Just save error for updating relaxation parameter next time:
+    hnormo=hnorm
+    first=.false.
+  else
+     !Adjust the weight:
+    ratio=hnorm/hnormo
+    if (ratio > one) then
+      wgt=max(0.5d0,0.7d0*wgt)
+    else if (ratio > 0.85d0) then
+      wgt=min(1.95d0,wgt+0.05d0)
+    endif
+    hnormo=hnorm
+  endif
 
 enddo
 !<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
